@@ -1,0 +1,10 @@
+{
+  "name": "Community Hero",
+  "description": "AI Powered Hyperlocal Problem Solver with real-time reporting, automated analysis, department routing, and community verification.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

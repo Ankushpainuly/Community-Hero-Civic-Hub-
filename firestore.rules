@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default catch-all denies all operations
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isGuestId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 128 && id.matches('^guest_.*');
+    }
+
+    function isOwner(userId) {
+      return (isSignedIn() && request.auth.uid == userId) || isGuestId(userId);
+    }
+
+    // 1. Users Profile collection
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if (isOwner(userId) || isGuestId(userId)) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) || isGuestId(userId) || isSignedIn()) && isValidUser(request.resource.data);
+    }
+
+    // 2. Leaderboard Entries collection
+    match /leaderboard/{userId} {
+      allow read: if true;
+      allow create: if (isOwner(userId) || isGuestId(userId)) && isValidLeaderboardEntry(request.resource.data);
+      allow update: if (isOwner(userId) || isGuestId(userId) || isSignedIn()) && isValidLeaderboardEntry(request.resource.data);
+    }
+
+    // 3. Civic Issues collection
+    match /issues/{issueId} {
+      allow read: if true;
+      allow create: if (isSignedIn() || isGuestId(request.resource.data.reporterId)) && isValidCivicIssue(request.resource.data);
+      allow update: if isValidCivicIssue(request.resource.data);
+    }
+
+    // 4. Comments collection
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if (isSignedIn() || isGuestId(request.resource.data.userId)) && isValidComment(request.resource.data);
+    }
+
+    // 5. Verifications collection
+    match /verifications/{verificationId} {
+      allow read: if true;
+      allow create: if (isSignedIn() || isGuestId(request.resource.data.userId)) && isValidVerification(request.resource.data);
+      allow delete: if resource.data != null && isOwner(resource.data.userId);
+    }
+
+    // 6. Notifications collection
+    match /notifications/{notificationId} {
+      allow read, create, update: if true;
+    }
+
+    // HELPER FUNCTIONS FOR STRICT TYPE/SCHEMA VALIDATION
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'points', 'createdAt'])
+        && data.keys().size() <= 7
+        && data.uid is string && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 256
+        && data.displayName is string && data.displayName.size() <= 128
+        && data.points is int
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 2048));
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'points'])
+        && data.keys().size() <= 5
+        && data.uid is string && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 128
+        && data.points is int
+        && (!('photoURL' in data) || (data.photoURL is string || data.photoURL == null));
+    }
+
+    function isValidCivicIssue(data) {
+      return data.keys().hasAll(['title', 'description', 'category', 'severity', 'status', 'latitude', 'longitude', 'imageUrl', 'reporterId', 'reporterName', 'createdAt', 'updatedAt', 'verificationCount', 'incorrectCount'])
+        && data.title is string && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.category is string && data.category.size() <= 100
+        && data.severity is string && (data.severity == 'Low' || data.severity == 'Medium' || data.severity == 'High' || data.severity == 'Critical')
+        && data.status is string && (data.status == 'Pending' || data.status == 'Verified' || data.status == 'In Progress' || data.status == 'Resolved')
+        && (data.latitude is float || data.latitude is int)
+        && (data.longitude is float || data.longitude is int)
+        && data.imageUrl is string
+        && data.reporterId is string && data.reporterId.size() <= 128
+        && data.reporterName is string && data.reporterName.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && data.verificationCount is int
+        && data.incorrectCount is int
+        && (!('priority' in data) || (data.priority is string && (data.priority == 'Low' || data.priority == 'Medium' || data.priority == 'High' || data.priority == 'Critical')))
+        && (!('priorityReason' in data) || (data.priorityReason is string && data.priorityReason.size() <= 2000))
+        && (!('confidence' in data) || (data.confidence is int || data.confidence is float))
+        && (!('department' in data) || (data.department is string && data.department.size() <= 128))
+        && (!('resolvedAt' in data) || (data.resolvedAt is string || data.resolvedAt == null))
+        && (!('reporterPhoto' in data) || (data.reporterPhoto is string || data.reporterPhoto == null))
+        && (!('videoUrl' in data) || (data.videoUrl is string || data.videoUrl == null))
+        && (!('timeline' in data) || (data.timeline is list))
+        && (!('assignedTeam' in data) || (data.assignedTeam is string && data.assignedTeam.size() <= 128))
+        && (!('authorityComment' in data) || (data.authorityComment is string && data.authorityComment.size() <= 2000))
+        && (!('completionImage' in data) || (data.completionImage is string))
+        && (!('completionConfidence' in data) || (data.completionConfidence is int || data.completionConfidence is float))
+        && (!('completionExplanation' in data) || (data.completionExplanation is string && data.completionExplanation.size() <= 2000));
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['issueId', 'userId', 'userName', 'text', 'createdAt'])
+        && data.keys().size() <= 7
+        && data.issueId is string && data.issueId.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() <= 128
+        && data.text is string && data.text.size() <= 1000
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && (!('userPhoto' in data) || (data.userPhoto is string || data.userPhoto == null));
+    }
+
+    function isValidVerification(data) {
+      return data.keys().hasAll(['issueId', 'userId', 'userName', 'type', 'createdAt'])
+        && data.keys().size() <= 6
+        && data.issueId is string && data.issueId.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() <= 128
+        && data.type is string && (data.type == 'verify' || data.type == 'incorrect')
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User Profile information",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique identifier for the user"
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "User's profile photo URL"
+        },
+        "points": {
+          "type": "integer",
+          "description": "Total user points for contributions"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp in ISO-8601 format"
+        }
+      },
+      "required": ["uid", "email", "displayName", "points", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Entry on the global points leaderboard",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique identifier for the user"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "User's profile photo URL"
+        },
+        "points": {
+          "type": "integer",
+          "description": "Total points earned"
+        }
+      },
+      "required": ["uid", "displayName", "points"]
+    },
+    "CivicIssue": {
+      "title": "CivicIssue",
+      "description": "Reported hyperlocal civic issue",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the reported issue"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the problem"
+        },
+        "category": {
+          "type": "string",
+          "description": "Classified category (e.g., Pothole, Streetlight)"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Urgency/severity rating"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"],
+          "description": "Priority routing weight"
+        },
+        "priorityReason": {
+          "type": "string",
+          "description": "Reasoning provided for priority routing"
+        },
+        "confidence": {
+          "type": "integer",
+          "description": "Confidence of classification"
+        },
+        "department": {
+          "type": "string",
+          "description": "Target routed municipal department"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Verified", "In Progress", "Resolved"],
+          "description": "Workflow resolution status"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "GPS latitude coordinate"
+        },
+        "longitude": {
+          "type": "number",
+          "description": "GPS longitude coordinate"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Photo reference of visual evidence"
+        },
+        "reporterId": {
+          "type": "string",
+          "description": "Unique identifier of reporting user"
+        },
+        "reporterName": {
+          "type": "string",
+          "description": "Name of reporting user"
+        },
+        "reporterPhoto": {
+          "type": "string",
+          "description": "Photo URL of reporting user"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Report creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last edit timestamp"
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when issue is marked Resolved"
+        },
+        "verificationCount": {
+          "type": "integer",
+          "description": "Number of upvotes/verifications from citizens"
+        },
+        "incorrectCount": {
+          "type": "integer",
+          "description": "Number of error flags from citizens"
+        }
+      },
+      "required": ["title", "description", "category", "severity", "status", "latitude", "longitude", "imageUrl", "reporterId", "reporterName", "createdAt", "updatedAt", "verificationCount", "incorrectCount"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Community comment logged for a civic issue",
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "string",
+          "description": "The associated civic issue ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The commenter's user ID"
+        },
+        "userName": {
+          "type": "string",
+          "description": "The commenter's display name"
+        },
+        "userPhoto": {
+          "type": "string",
+          "description": "The commenter's photo URL"
+        },
+        "text": {
+          "type": "string",
+          "description": "The comment message text"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Comment creation timestamp"
+        }
+      },
+      "required": ["issueId", "userId", "userName", "text", "createdAt"]
+    },
+    "Verification": {
+      "title": "Verification",
+      "description": "Verification log entry of duplicate reports",
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "string",
+          "description": "The associated civic issue ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "The verifying user ID"
+        },
+        "userName": {
+          "type": "string",
+          "description": "The verifying user's display name"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["verify", "incorrect"],
+          "description": "Type of event"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Event timestamp"
+        }
+      },
+      "required": ["issueId", "userId", "userName", "type", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "leaderboard/{userId}": {
+      "schema": "LeaderboardEntry",
+      "description": "User points and positions on leaderboard"
+    },
+    "issues/{issueId}": {
+      "schema": "CivicIssue",
+      "description": "Reported hyperlocal civic issues"
+    },
+    "comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Community comments logged on issues"
+    },
+    "verifications/{verificationId}": {
+      "schema": "Verification",
+      "description": "Relational duplicate verification logs"
+    }
+  }
+}
